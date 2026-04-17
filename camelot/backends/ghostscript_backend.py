@@ -23,21 +23,4 @@ class GhostscriptBackend(ConversionBackend):
         OSError
             [description]
         """
-        try:
-            import ghostscript  # type: ignore[import-untyped]
-        except ModuleNotFoundError as ex:
-            raise OSError(
-                "Ghostscript is not installed. You can install it using the instructions"
-                " here: https://camelot-py.readthedocs.io/en/latest/user/install-deps.html"
-            ) from ex
-
-        gs_command = [
-            "gs",
-            "-q",
-            "-sDEVICE=png16m",
-            "-o",
-            png_path,
-            f"-r{resolution}",
-            pdf_path,
-        ]
-        ghostscript.Ghostscript(*gs_command)
+        pass

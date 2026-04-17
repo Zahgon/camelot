@@ -203,43 +203,7 @@ def cli(ctx, *args, **kwargs):
 @pass_config
 def lattice(c, *args, **kwargs):
     """Use lines between text to parse the table."""
-    conf = c.config
-    pages = conf.pop("pages")
-    output = conf.pop("output")
-    f = conf.pop("format")
-    compress = conf.pop("zip")
-    quiet = conf.pop("quiet")
-    plot_type = kwargs.pop("plot_type")
-    filepath = kwargs.pop("filepath")
-    kwargs.update(conf)
-
-    table_regions = list(kwargs["table_regions"])
-    kwargs["table_regions"] = None if not table_regions else table_regions
-    table_areas = list(kwargs["table_areas"])
-    kwargs["table_areas"] = None if not table_areas else table_areas
-    copy_text = list(kwargs["copy_text"])
-    kwargs["copy_text"] = None if not copy_text else copy_text
-    kwargs["shift_text"] = list(kwargs["shift_text"])
-
-    if plot_type is not None:
-        if not _HAS_MPL:
-            raise ImportError("matplotlib is required for plotting.")
-    else:
-        if output is None:
-            raise click.UsageError("Please specify output file path using --output")
-        if f is None:
-            raise click.UsageError("Please specify output file format using --format")
-
-    tables = read_pdf(
-        filepath, pages=pages, flavor="lattice", suppress_stdout=quiet, **kwargs
-    )
-    click.echo(f"Found {tables.n} tables")
-    if plot_type is not None:
-        for table in tables:
-            plot(table, kind=plot_type)
-            plt.show()
-    else:
-        tables.export(output, f=f, compress=compress)
+    pass
 
 
 @cli.command("stream")
@@ -295,58 +259,7 @@ def lattice(c, *args, **kwargs):
 @pass_config
 def stream(c, *args, **kwargs):
     """Use spaces between text to parse the table."""
-    conf = c.config
-    pages = conf.pop("pages")
-    output = conf.pop("output")
-    f = conf.pop("format")
-    compress = conf.pop("zip")
-    quiet = conf.pop("quiet")
-    plot_type = kwargs.pop("plot_type")
-    filepath = kwargs.pop("filepath")
-    kwargs.update(conf)
-
-    table_regions = list(kwargs["table_regions"])
-    kwargs["table_regions"] = None if not table_regions else table_regions
-    table_areas = list(kwargs["table_areas"])
-    kwargs["table_areas"] = None if not table_areas else table_areas
-    columns = list(kwargs["columns"])
-    kwargs["columns"] = None if not columns else columns
-
-    margins = conf.pop("margins")
-
-    if margins is None:
-        layout_kwargs = {}
-    else:
-        layout_kwargs = {
-            "char_margin": margins[0],
-            "line_margin": margins[1],
-            "word_margin": margins[2],
-        }
-
-    if plot_type is not None:
-        if not _HAS_MPL:
-            raise ImportError("matplotlib is required for plotting.")
-    else:
-        if output is None:
-            raise click.UsageError("Please specify output file path using --output")
-        if f is None:
-            raise click.UsageError("Please specify output file format using --format")
-
-    tables = read_pdf(
-        filepath,
-        pages=pages,
-        flavor="stream",
-        suppress_stdout=quiet,
-        layout_kwargs=layout_kwargs,
-        **kwargs,
-    )
-    click.echo(f"Found {tables.n} tables")
-    if plot_type is not None:
-        for table in tables:
-            plot(table, kind=plot_type)
-            plt.show()
-    else:
-        tables.export(output, f=f, compress=compress)
+    pass
 
 
 @cli.command("hybrid")
@@ -402,42 +315,7 @@ def stream(c, *args, **kwargs):
 @pass_config
 def hybrid(c, *args, **kwargs):
     """Combines the strengths of both the Network and the Lattice parser."""
-    conf = c.config
-    pages = conf.pop("pages")
-    output = conf.pop("output")
-    f = conf.pop("format")
-    compress = conf.pop("zip")
-    quiet = conf.pop("quiet")
-    plot_type = kwargs.pop("plot_type")
-    filepath = kwargs.pop("filepath")
-    kwargs.update(conf)
-
-    table_regions = list(kwargs["table_regions"])
-    kwargs["table_regions"] = None if not table_regions else table_regions
-    table_areas = list(kwargs["table_areas"])
-    kwargs["table_areas"] = None if not table_areas else table_areas
-    columns = list(kwargs["columns"])
-    kwargs["columns"] = None if not columns else columns
-
-    if plot_type is not None:
-        if not _HAS_MPL:
-            raise ImportError("matplotlib is required for plotting.")
-    else:
-        if output is None:
-            raise click.UsageError("Please specify output file path using --output")
-        if f is None:
-            raise click.UsageError("Please specify output file format using --format")
-
-    tables = read_pdf(
-        filepath, pages=pages, flavor="hybrid", suppress_stdout=quiet, **kwargs
-    )
-    click.echo(f"Found {tables.n} tables")
-    if plot_type is not None:
-        for table in tables:
-            plot(table, kind=plot_type)
-            plt.show()
-    else:
-        tables.export(output, f=f, compress=compress)
+    pass
 
 
 @cli.command("network")
@@ -493,39 +371,4 @@ def hybrid(c, *args, **kwargs):
 @pass_config
 def network(c, *args, **kwargs):
     """Use text alignments to parse the table."""
-    conf = c.config
-    pages = conf.pop("pages")
-    output = conf.pop("output")
-    f = conf.pop("format")
-    compress = conf.pop("zip")
-    quiet = conf.pop("quiet")
-    plot_type = kwargs.pop("plot_type")
-    filepath = kwargs.pop("filepath")
-    kwargs.update(conf)
-
-    table_regions = list(kwargs["table_regions"])
-    kwargs["table_regions"] = None if not table_regions else table_regions
-    table_areas = list(kwargs["table_areas"])
-    kwargs["table_areas"] = None if not table_areas else table_areas
-    columns = list(kwargs["columns"])
-    kwargs["columns"] = None if not columns else columns
-
-    if plot_type is not None:
-        if not _HAS_MPL:
-            raise ImportError("matplotlib is required for plotting.")
-    else:
-        if output is None:
-            raise click.UsageError("Please specify output file path using --output")
-        if f is None:
-            raise click.UsageError("Please specify output file format using --format")
-
-    tables = read_pdf(
-        filepath, pages=pages, flavor="network", suppress_stdout=quiet, **kwargs
-    )
-    click.echo(f"Found {tables.n} tables")
-    if plot_type is not None:
-        for table in tables:
-            plot(table, kind=plot_type)
-            plt.show()
-    else:
-        tables.export(output, f=f, compress=compress)
+    pass

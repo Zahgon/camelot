@@ -94,32 +94,7 @@ class PDFHandler:
             List of int page numbers.
 
         """
-        page_numbers = []
-
-        if pages == "1":
-            page_numbers.append({"start": 1, "end": 1})
-        else:
-            infile = PdfReader(self.filepath, strict=False)
-
-            if infile.is_encrypted:
-                infile.decrypt(self.password)
-
-            if pages == "all":
-                page_numbers.append({"start": 1, "end": len(infile.pages)})
-            else:
-                for r in pages.split(","):
-                    if "-" in r:
-                        a, b = r.split("-")
-                        if b == "end":
-                            b = len(infile.pages)
-                        page_numbers.append({"start": int(a), "end": int(b)})
-                    else:
-                        page_numbers.append({"start": int(r), "end": int(r)})
-
-        result = []
-        for p in page_numbers:
-            result.extend(range(p["start"], p["end"] + 1))
-        return sorted(set(result))
+        pass
 
     def _save_page(
         self, filepath: StrByteType | Path, page: int, temp: str, **layout_kwargs
@@ -155,46 +130,7 @@ class PDFHandler:
             normalized version.
 
         """
-        infile = PdfReader(filepath, strict=False)
-        if infile.is_encrypted:
-            infile.decrypt(self.password)
-        fpath = os.path.join(temp, f"page-{page}.pdf")
-        froot, fext = os.path.splitext(fpath)
-        p = infile.pages[page - 1]
-        outfile = PdfWriter()
-        outfile.add_page(p)
-        with open(fpath, "wb") as f:
-            outfile.write(f)
-        layout, dimensions = get_page_layout(fpath, **layout_kwargs)
-        # fix rotated PDF
-        images, chars, horizontal_text, vertical_text = get_image_char_and_text_objects(
-            layout
-        )
-        rotation = get_rotation(chars, horizontal_text, vertical_text)
-        if rotation != "":
-            fpath_new = "".join([froot.replace("page", "p"), "_rotated", fext])
-            os.rename(fpath, fpath_new)
-            instream = open(fpath_new, "rb")
-            infile = PdfReader(instream, strict=False)
-            if infile.is_encrypted:
-                infile.decrypt(self.password)
-            outfile = PdfWriter()
-            p = infile.pages[0]
-            if rotation == "anticlockwise":
-                p.rotate(90)
-            elif rotation == "clockwise":
-                p.rotate(-90)
-            outfile.add_page(p)
-            with open(fpath, "wb") as f:
-                outfile.write(f)
-            # Only recompute layout and dimension after rotating the pdf
-            layout, dimensions = get_page_layout(fpath, **layout_kwargs)
-            images, chars, horizontal_text, vertical_text = (
-                get_image_char_and_text_objects(layout)
-            )
-            instream.close()
-            return layout, dimensions, images, chars, horizontal_text, vertical_text
-        return layout, dimensions, images, chars, horizontal_text, vertical_text
+        pass
 
     def parse(
         self,
@@ -227,39 +163,7 @@ class PDFHandler:
             List of tables found in PDF.
 
         """
-        if layout_kwargs is None:
-            layout_kwargs = {}
-
-        tables = []
-        # parser = Lattice(**kwargs) if flavor == "lattice" else Stream(**kwargs)
-        parser_obj = PARSERS[flavor]
-        parser = parser_obj(debug=self.debug, **kwargs)
-
-        with TemporaryDirectory() as tempdir:
-            cpu_count = mp.cpu_count()
-            # Using multiprocessing only when cpu_count > 1 to prevent a stallness issue
-            # when cpu_count is 1
-            if parallel and len(self.pages) > 1 and cpu_count > 1:
-                with mp.get_context("spawn").Pool(processes=cpu_count) as pool:
-                    jobs = []
-                    for p in self.pages:
-                        j = pool.apply_async(
-                            self._parse_page,
-                            (p, tempdir, parser, suppress_stdout, layout_kwargs),
-                        )
-                        jobs.append(j)
-
-                    for j in jobs:
-                        t = j.get()
-                        tables.extend(t)
-            else:
-                for p in self.pages:
-                    t = self._parse_page(
-                        p, tempdir, parser, suppress_stdout, layout_kwargs
-                    )
-                    tables.extend(t)
-
-        return TableList(sorted(tables))
+        pass
 
     def _parse_page(
         self, page: int, tempdir: str, parser, suppress_stdout: bool, layout_kwargs
@@ -284,19 +188,4 @@ class PDFHandler:
             List of tables found in PDF.
 
         """
-        layout, dimensions, images, chars, horizontal_text, vertical_text = (
-            self._save_page(self.filepath, page, tempdir, **layout_kwargs)
-        )
-        page_path = os.path.join(tempdir, f"page-{page}.pdf")
-        parser.prepare_page_parse(
-            page_path,
-            layout,
-            dimensions,
-            page,
-            images,
-            horizontal_text,
-            vertical_text,
-            layout_kwargs=layout_kwargs,
-        )
-        tables = parser.extract_tables()
-        return tables
+        pass

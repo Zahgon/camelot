@@ -82,27 +82,7 @@ class ImageConversionBackend:
         method verifies the backend type and raises exceptions for
         unsupported backends.
         """
-
-        def implements_convert():
-            methods = [
-                method for method in dir(backend) if method.startswith("__") is False
-            ]
-            return "convert" in methods
-
-        if isinstance(backend, str):
-            if backend not in BACKENDS.keys():
-                raise NotImplementedError(
-                    f"Unknown backend {backend!r} specified. Please use 'pdfium', 'poppler' or 'ghostscript'."
-                )
-
-            return BACKENDS[backend]()
-        else:
-            if not implements_convert():
-                raise NotImplementedError(
-                    f"{backend!r} must implement a 'convert' method"
-                )
-
-            return backend
+        pass
 
     def convert(self, pdf_path: str, png_path: str) -> None:
         """Convert PDF to png_path.
@@ -121,19 +101,4 @@ class ImageConversionBackend:
         type
             [description]
         """
-        try:
-            self.backend.convert(pdf_path, png_path)
-        except Exception as f:
-            if self.use_fallback:
-                for fallback in self.fallbacks:
-                    try:
-                        converter = BACKENDS[fallback]()
-                        converter.convert(pdf_path, png_path)
-                    except Exception as e:
-                        msg = f"Image conversion failed with image conversion backend {fallback!r}\n error: {e}"
-                        raise ImageConversionError(msg) from e
-                    else:
-                        break
-            else:
-                msg = f"Image conversion failed with image conversion backend {self.backend!r}\n error: {f}"
-                raise ImageConversionError(msg) from f
+        pass

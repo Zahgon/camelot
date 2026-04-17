@@ -84,12 +84,7 @@ class TextAlignment:
 
     def register_aligned_textline(self, textline, coord):
         """Update new textline to this alignment, adapting its average."""
-        # Increase the intersections for this segment, expand it up,
-        # and adjust the x based on the new value
-        self.coord = (self.coord * len(self.textlines) + coord) / float(
-            len(self.textlines) + 1
-        )
-        self.textlines.append(textline)
+        pass
 
 
 class TextEdge(TextAlignment):
@@ -137,13 +132,7 @@ class TextEdge(TextAlignment):
         Update the text edge's x and bottom y coordinates and sets
         the is_valid attribute.
         """
-        if math.isclose(self.y0, textline.y0, abs_tol=edge_tol):
-            self.register_aligned_textline(textline, x)
-            self.y0 = textline.y0
-            # a textedge is valid only if it extends uninterrupted
-            # over a required number of textlines
-            if len(self.textlines) > TEXTEDGE_REQUIRED_ELEMENTS:
-                self.is_valid = True
+        pass
 
 
 class TextAlignments:
@@ -157,43 +146,14 @@ class TextAlignments:
 
     @staticmethod
     def _create_new_text_alignment(coord, textline, align):
-        return TextAlignment(coord, textline, align)
+        pass
 
     def _update_alignment(self, alignment, coord, textline):
-        return NotImplemented
+        pass
 
     def _register_textline(self, textline):
         """Update an existing text edge in the current dict."""
-        coords = get_textline_coords(textline)
-        for alignment_id, alignment_array in self._text_alignments.items():
-            coord = coords[alignment_id]
-
-            # Find the index of the closest existing element (or 0 if none)
-            idx_closest = get_index_closest_point(
-                coord, alignment_array, fn=lambda x: x.coord
-            )
-
-            # Check if the edges before/after are close enough
-            # that it can be considered aligned
-            idx_insert = None
-            if idx_closest is None:
-                idx_insert = 0
-            else:
-                coord_closest = alignment_array[idx_closest].coord
-                # Note: np.isclose is slow!
-                if coord - 0.5 < coord_closest < coord + 0.5:
-                    self._update_alignment(
-                        alignment_array[idx_closest], coord, textline
-                    )
-                elif coord_closest < coord:
-                    idx_insert = idx_closest + 1
-                else:
-                    idx_insert = idx_closest
-            if idx_insert is not None:
-                new_alignment = self._create_new_text_alignment(
-                    coord, textline, alignment_id
-                )
-                alignment_array.insert(idx_insert, new_alignment)
+        pass
 
 
 class TextEdges(TextAlignments):
@@ -210,21 +170,18 @@ class TextEdges(TextAlignments):
 
     def _create_new_text_alignment(self, coord, textline, align):
         # In TextEdges, each alignment is a TextEdge
-        return TextEdge(coord, textline, align)
+        pass
 
     def add(self, coord, textline, align):
         """Add a new text edge to the current dict."""
-        te = self._create_new_text_alignment(coord, textline, align)
-        self._text_alignments[align].append(te)
+        pass
 
     def _update_alignment(self, alignment, coord, textline):
-        alignment.update_coords(coord, textline, self.edge_tol)
+        pass
 
     def generate(self, textlines):
         """Generates the text edges dict based on horizontal text rows."""
-        for tl in textlines:
-            if len(tl.get_text().strip()) > 1:  # TODO: hacky
-                self._register_textline(tl)
+        pass
 
     def get_relevant(self):
         """Return the list of relevant text edges.
@@ -232,29 +189,7 @@ class TextEdges(TextAlignments):
         (all share the same alignment)
         based on which list intersects horizontal text rows the most.
         """
-        intersections_sum = {
-            "left": sum(
-                len(te.textlines) for te in self._text_alignments["left"] if te.is_valid
-            ),
-            "right": sum(
-                len(te.textlines)
-                for te in self._text_alignments["right"]
-                if te.is_valid
-            ),
-            "middle": sum(
-                len(te.textlines)
-                for te in self._text_alignments["middle"]
-                if te.is_valid
-            ),
-        }
-
-        # TODO: naive
-        # get vertical textedges that intersect maximum number of
-        # times with horizontal textlines
-        relevant_align = max(intersections_sum.items(), key=itemgetter(1))[0]
-        return list(
-            filter(lambda te: te.is_valid, self._text_alignments[relevant_align])
-        )
+        pass
 
     def get_table_areas(self, textlines, relevant_textedges):
         """
@@ -274,19 +209,7 @@ class TextEdges(TextAlignments):
         dict
             A dictionary with padded table areas as keys and None as values.
         """
-        # Sort relevant text edges in reading order
-        relevant_textedges.sort(key=lambda te: (-te.y0, te.coord))
-
-        table_areas = self._initialize_table_areas(relevant_textedges)
-        self._extend_table_areas_with_textlines(table_areas, textlines)
-
-        # Add padding to table areas
-        average_textline_height = self._calculate_average_textline_height(textlines)
-        padded_table_areas = {
-            self._pad(area, average_textline_height): None for area in table_areas
-        }
-
-        return padded_table_areas
+        pass
 
     def _initialize_table_areas(self, relevant_textedges):
         """
@@ -302,14 +225,7 @@ class TextEdges(TextAlignments):
         dict
             A dictionary of table areas initialized from relevant text edges.
         """
-        table_areas = {}
-        for te in relevant_textedges:
-            if not table_areas:
-                table_areas[(te.coord, te.y0, te.coord, te.y1)] = None
-            else:
-                self._update_table_areas(table_areas, te)
-
-        return table_areas
+        pass
 
     def _update_table_areas(self, table_areas, te):
         """
@@ -326,24 +242,7 @@ class TextEdges(TextAlignments):
         -------
         None
         """
-        found = None
-        for area in table_areas:
-            # Check for overlap
-            if te.y1 >= area[1] and te.y0 <= area[3]:
-                found = area
-                break
-
-        if found is None:
-            table_areas[(te.coord, te.y0, te.coord, te.y1)] = None
-        else:
-            table_areas.pop(found)
-            updated_area = (
-                found[0],
-                min(te.y0, found[1]),
-                max(found[2], te.coord),
-                max(found[3], te.y1),
-            )
-            table_areas[updated_area] = None
+        pass
 
     def _extend_table_areas_with_textlines(self, table_areas, textlines):
         """
@@ -360,23 +259,7 @@ class TextEdges(TextAlignments):
         -------
         None
         """
-        for tl in textlines:
-            found = None
-            for area in table_areas:
-                # Check for overlap
-                if tl.y0 >= area[1] and tl.y1 <= area[3]:
-                    found = area
-                    break
-
-            if found is not None:
-                table_areas.pop(found)
-                updated_area = (
-                    min(tl.x0, found[0]),
-                    min(tl.y0, found[1]),
-                    max(found[2], tl.x1),
-                    max(found[3], tl.y1),
-                )
-                table_areas[updated_area] = None
+        pass
 
     def _calculate_average_textline_height(self, textlines):
         """
@@ -392,8 +275,7 @@ class TextEdges(TextAlignments):
         float
             The average height of the text lines.
         """
-        sum_textline_height = sum(tl.y1 - tl.y0 for tl in textlines)
-        return sum_textline_height / float(len(textlines)) if textlines else 0
+        pass
 
     def _pad(self, area, average_row_height):
         """
@@ -411,12 +293,7 @@ class TextEdges(TextAlignments):
         tuple
             The padded area.
         """
-        x0 = area[0] - TABLE_AREA_PADDING
-        y0 = area[1] - TABLE_AREA_PADDING
-        x1 = area[2] + TABLE_AREA_PADDING
-        # Add a constant since table headers can be relatively up
-        y1 = area[3] + average_row_height * 5
-        return (x0, y0, x1, y1)
+        pass
 
 
 class Cell:
@@ -483,26 +360,26 @@ class Cell:
 
     @property
     def text(self):  # noqa D102
-        return self._text
+        pass
 
     @text.setter
     def text(self, t):  # noqa D105
-        self._text = "".join([self._text, t])
+        pass
 
     @property
     def hspan(self) -> bool:
         """Whether or not cell spans horizontally."""
-        return not self.left or not self.right
+        pass
 
     @property
     def vspan(self) -> bool:
         """Whether or not cell spans vertically."""
-        return not self.top or not self.bottom
+        pass
 
     @property
     def bound(self):
         """The number of sides on which the cell is bounded."""
-        return self.top + self.bottom + self.left + self.right
+        pass
 
 
 class Table:
@@ -589,10 +466,7 @@ class Table:
     @property
     def data(self):
         """Returns two-dimensional list of strings in table."""
-        d = []
-        for row in self.cells:
-            d.append([cell.text.strip() for cell in row])
-        return d
+        pass
 
     @property
     def parsing_report(self):
@@ -601,33 +475,15 @@ class Table:
         with % accuracy, % whitespace,
         table number on page and page number.
         """
-        # pretty?
-        report = {
-            "accuracy": round(self.accuracy, 2),
-            "whitespace": round(self.whitespace, 2),
-            "order": self.order,
-            "page": self.page,
-        }
-        return report
+        pass
 
     def get_pdf_image(self):
         """Compute pdf image and cache it."""
-        if self._image is None:
-            if self._image_path is None:
-                self._image_path = build_file_path_in_temp_dir(
-                    os.path.basename(self.filename), ".png"
-                )
-                backend = ImageConversionBackend(use_fallback=True)
-                backend.convert(self.filename, self._image_path)
-            self._image = cv2.imread(self._image_path)
-        return self._image
+        pass
 
     def set_all_edges(self):
         """Set all table edges to True."""
-        for row in self.cells:
-            for cell in row:
-                cell.left = cell.right = cell.top = cell.bottom = True
-        return self
+        pass
 
     def set_edges(self, vertical, horizontal, joint_tol=2):
         """Set the edges of the joint.
@@ -645,98 +501,26 @@ class Table:
         joint_tol : int, optional
             Tolerance for determining proximity, by default 2
         """
-        self._set_vertical_edges(vertical, joint_tol)
-        self._set_horizontal_edges(horizontal, joint_tol)
-        return self
+        pass
 
     def _find_close_point(self, coords, coord, joint_tol):
-        for i, t in enumerate(coords):
-            if math.isclose(coord, t[0], abs_tol=joint_tol):
-                return i
-        return None
+        pass
 
     def _set_vertical_edges(self, vertical, joint_tol):
-        for v in vertical:
-            # find closest x coord
-            # iterate over y coords and find closest start and end points
-            start = self._find_close_point(self.rows, v[3], joint_tol)
-            if start is None:
-                continue
-            end = self._find_close_point(self.rows, v[1], joint_tol)
-            if end is None:
-                end = len(self.rows)
-            i = self._find_close_point(self.cols, v[0], joint_tol)
-            self._update_vertical_edges(start, end, i)
+        pass
 
     def _update_vertical_edges(self, start, end, index):
-        if index is None:  # only right edge
-            index = len(self.cols) - 1
-            if index >= 0:
-                for j in range(start, end):
-                    self.cells[j][index].right = True
-        elif index == 0:  # only left edge
-            for j in range(start, end):
-                self.cells[j][0].left = True
-        else:  # both left and right edges
-            for j in range(start, end):
-                self.cells[j][index].left = True
-                self.cells[j][index - 1].right = True
+        pass
 
     def _set_horizontal_edges(self, horizontal, joint_tol):
-        for h in horizontal:
-            # find closest y coord
-            # iterate over x coords and find closest start and end points
-            start = self._find_close_point(self.cols, h[0], joint_tol)
-            if start is None:
-                continue
-            end = self._find_close_point(self.cols, h[2], joint_tol)
-            if end is None:
-                end = len(self.cols)
-            i = self._find_close_point(self.rows, h[1], joint_tol)
-            self._update_horizontal_edges(start, end, i)
+        pass
 
     def _update_horizontal_edges(self, start, end, index):
-        if index is None:  # only bottom edge
-            index = len(self.rows) - 1
-            if index >= 0:
-                for j in range(start, end):
-                    self.cells[index][j].bottom = True
-        elif index == 0:  # only top edge
-            for j in range(start, end):
-                self.cells[0][j].top = True
-        else:  # both top and bottom edges
-            for j in range(start, end):
-                self.cells[index][j].top = True
-                self.cells[index - 1][j].bottom = True
+        pass
 
     def set_border(self):
         """Sets table border edges to True."""
-        num_rows = len(self.rows)
-        num_cols = len(self.cols)
-
-        # Ensure cells structure is valid
-        if num_rows == 0 or num_cols == 0:
-            return self  # No rows or columns, nothing to do
-
-        # Check if cells have the expected structure
-        if len(self.cells) != num_rows or any(
-            len(row) != num_cols for row in self.cells
-        ):
-            raise ValueError(
-                "Inconsistent cells structure: cells should match the dimensions of rows and cols."
-            )
-
-        # Set left and right borders for each row
-        for row_index in range(num_rows):
-            self.cells[row_index][0].left = True  # Set the left border
-            self.cells[row_index][num_cols - 1].right = True  # Set the right border
-
-        # Set top and bottom borders for each column
-        for col_index in range(num_cols):
-            self.cells[0][col_index].top = True  # Set the top border
-            self.cells[num_rows - 1][col_index].bottom = True  # Set the bottom border
-
-        return self
+        pass
 
     def copy_spanning_text(self, copy_text=None):
         """
@@ -754,16 +538,7 @@ class Table:
         camelot.core.Table
             The updated table with copied text in spanning cells.
         """
-        if copy_text is None:
-            return self
-
-        for direction in copy_text:
-            if direction == "h":
-                self._copy_horizontal_text()
-            elif direction == "v":
-                self._copy_vertical_text()
-
-        return self
+        pass
 
     def _copy_horizontal_text(self):
         """
@@ -776,14 +551,7 @@ class Table:
         -------
         None
         """
-        for i in range(len(self.cells)):
-            for j in range(len(self.cells[i])):
-                if (
-                    self.cells[i][j].text.strip() == ""
-                    and self.cells[i][j].hspan
-                    and not self.cells[i][j].left
-                ):
-                    self.cells[i][j].text = self.cells[i][j - 1].text
+        pass
 
     def _copy_vertical_text(self):
         """
@@ -796,14 +564,7 @@ class Table:
         -------
         None
         """
-        for i in range(len(self.cells)):
-            for j in range(len(self.cells[i])):
-                if (
-                    self.cells[i][j].text.strip() == ""
-                    and self.cells[i][j].vspan
-                    and not self.cells[i][j].top
-                ):
-                    self.cells[i][j].text = self.cells[i - 1][j].text
+        pass
 
     def to_csv(self, path, **kwargs):
         """Write Table(s) to a comma-separated values (csv) file.
@@ -816,9 +577,7 @@ class Table:
             Output filepath.
 
         """
-        kw = {"encoding": "utf-8", "index": False, "header": False, "quoting": 1}
-        kw.update(kwargs)
-        self.df.to_csv(path, **kw)
+        pass
 
     def to_json(self, path, **kwargs):
         """Write Table(s) to a JSON file.
@@ -831,11 +590,7 @@ class Table:
             Output filepath.
 
         """
-        kw = {"orient": "records"}
-        kw.update(kwargs)
-        json_string = self.df.to_json(**kw)
-        with open(path, "w") as f:
-            f.write(json_string)
+        pass
 
     def to_excel(self, path, **kwargs):
         """Write Table(s) to an Excel file.
@@ -848,11 +603,7 @@ class Table:
             Output filepath.
 
         """
-        kw = {"encoding": "utf-8"}
-        sheet_name = f"page-{self.page}-table-{self.order}"
-        kw.update(kwargs)
-        writer = pd.ExcelWriter(path)
-        self.df.to_excel(writer, sheet_name=sheet_name, **kw)
+        pass
 
     def to_html(self, path, **kwargs):
         """Write Table(s) to an HTML file.
@@ -865,9 +616,7 @@ class Table:
             Output filepath.
 
         """
-        html_string = self.df.to_html(**kwargs)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(html_string)
+        pass
 
     def to_markdown(self, path, **kwargs):
         """Write Table(s) to a Markdown file.
@@ -880,9 +629,7 @@ class Table:
             Output filepath.
 
         """
-        md_string = self.df.to_markdown(**kwargs)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(md_string)
+        pass
 
     def to_sqlite(self, path, **kwargs):
         """Write Table(s) to sqlite database.
@@ -895,13 +642,7 @@ class Table:
             Output filepath.
 
         """
-        kw = {"if_exists": "replace", "index": False}
-        kw.update(kwargs)
-        conn = sqlite3.connect(path)
-        table_name = f"page-{self.page}-table-{self.order}"
-        self.df.to_sql(table_name, conn, **kw)
-        conn.commit()
-        conn.close()
+        pass
 
 
 class _Kw(TypedDict):
@@ -945,34 +686,18 @@ class TableList:
 
     @staticmethod
     def _format_func(table, f):
-        return getattr(table, f"to_{f}")
+        pass
 
     @property
     def n(self) -> int:
         """The number of tables in the list."""
-        return len(self)
+        pass
 
     def _write_file(self, f=None, **kwargs: Unpack[_Kw]) -> None:
-        dirname = kwargs["dirname"]
-        root = kwargs["root"]
-        ext = kwargs["ext"]
-        for table in self._tables:
-            filename = f"{root}-page-{table.page}-table-{table.order}{ext}"
-            filepath = os.path.join(dirname, filename)
-            to_format = self._format_func(table, f)
-            to_format(filepath)
+        pass
 
     def _compress_dir(self, **kwargs: Unpack[_Kw]) -> None:
-        path = kwargs["path"]
-        dirname = kwargs["dirname"]
-        root = kwargs["root"]
-        ext = kwargs["ext"]
-        zipname = os.path.join(os.path.dirname(path), root) + ".zip"
-        with zipfile.ZipFile(zipname, "w", allowZip64=True) as z:
-            for table in self._tables:
-                filename = f"{root}-page-{table.page}-table-{table.order}{ext}"
-                filepath = os.path.join(dirname, filename)
-                z.write(filepath, os.path.basename(filepath))
+        pass
 
     def export(self, path: str, f="csv", compress=False):
         """Export the list of tables to specified file format.
@@ -987,34 +712,4 @@ class TableList:
             Whether or not to add files to a ZIP archive.
 
         """
-        dirname = os.path.dirname(path)
-        basename = os.path.basename(path)
-        root, ext = os.path.splitext(basename)
-        if compress:
-            dirname = tempfile.mkdtemp()
-
-        kwargs: _Kw = {"path": path, "dirname": dirname, "root": root, "ext": ext}
-
-        if f in ["csv", "html", "json", "markdown"]:
-            self._write_file(f=f, **kwargs)
-            if compress:
-                self._compress_dir(**kwargs)
-        elif f == "excel":
-            filepath = os.path.join(dirname, basename)
-            writer = pd.ExcelWriter(filepath)
-            for table in self._tables:
-                sheet_name = f"page-{table.page}-table-{table.order}"
-                table.df.to_excel(writer, sheet_name=sheet_name)
-            writer.close()
-            if compress:
-                zipname = os.path.join(os.path.dirname(path), root) + ".zip"
-                with zipfile.ZipFile(zipname, "w", allowZip64=True) as z:
-                    z.write(filepath, os.path.basename(filepath))
-        elif f == "sqlite":
-            filepath = os.path.join(dirname, basename)
-            for table in self._tables:
-                table.to_sqlite(filepath)
-            if compress:
-                zipname = os.path.join(os.path.dirname(path), root) + ".zip"
-                with zipfile.ZipFile(zipname, "w", allowZip64=True) as z:
-                    z.write(filepath, os.path.basename(filepath))
+        pass

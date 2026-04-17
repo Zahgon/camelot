@@ -116,26 +116,4 @@ def read_pdf(
     tables : camelot.core.TableList
 
     """
-    if layout_kwargs is None:
-        layout_kwargs = {}
-    if flavor not in ["lattice", "stream", "network", "hybrid"]:
-        raise NotImplementedError(
-            "Unknown flavor specified."
-            " Use either 'lattice', 'stream', 'network' or 'hybrid'"
-        )
-
-    with warnings.catch_warnings():
-        if suppress_stdout:
-            warnings.simplefilter("ignore")
-
-        validate_input(kwargs, flavor=flavor)
-        p = PDFHandler(filepath, pages=pages, password=password, debug=debug)
-        kwargs = remove_extra(kwargs, flavor=flavor)
-        tables = p.parse(
-            flavor=flavor,
-            suppress_stdout=suppress_stdout,
-            parallel=parallel,
-            layout_kwargs=layout_kwargs,
-            **kwargs,
-        )
-        return tables
+    pass

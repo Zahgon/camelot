@@ -63,7 +63,7 @@ class BaseParser:
         [type]
             [description]
         """
-        return sorted(self.table_bbox_parses.keys(), key=lambda x: x[1], reverse=True)
+        pass
 
     def prepare_page_parse(
         self,
@@ -77,20 +77,7 @@ class BaseParser:
         layout_kwargs,
     ):
         """Prepare the page for parsing."""
-        self.filename = filename
-        self.layout_kwargs = layout_kwargs
-        self.layout = layout
-        self.dimensions = dimensions
-        self.page = page_idx
-        self.images = images
-        self.horizontal_text = horizontal_text
-        self.vertical_text = vertical_text
-        self.pdf_width, self.pdf_height = self.dimensions
-        self.rootname, __ = os.path.splitext(self.filename)
-
-        if self.parse_details is not None:
-            self.parse_details["table_regions"] = self.table_regions
-            self.parse_details["table_areas"] = self.table_areas
+        pass
 
     def _apply_regions_filter(self, textlines):
         """If regions have been specified, filter textlines to these regions.
@@ -105,14 +92,7 @@ class BaseParser:
         filtered_textlines : list of textlines within the regions specified
 
         """
-        filtered_textlines = []
-        if self.table_regions is None:
-            filtered_textlines.extend(textlines)
-        else:
-            for region_str in self.table_regions:
-                region_text = text_in_bbox(bbox_from_str(region_str), textlines)
-                filtered_textlines.extend(region_text)
-        return filtered_textlines
+        pass
 
     def _document_has_no_text(self):
         """Detect image only documents and warns.
@@ -122,18 +102,7 @@ class BaseParser:
         has_no_text : bool
             Whether the document doesn't have any text at all.
         """
-        if not self.horizontal_text:
-            rootname = os.path.basename(self.rootname)
-            if self.images:
-                warnings.warn(
-                    f"{rootname} is image-based, "
-                    "camelot only works on text-based pages.",
-                    stacklevel=1,
-                )
-            else:
-                warnings.warn(f"No tables found on {rootname}", stacklevel=2)
-            return True
-        return False
+        pass
 
     def _initialize_new_table(self, table_idx, bbox, cols, rows):
         """Initialize new table object, ready to be populated.
@@ -154,11 +123,7 @@ class BaseParser:
         table : camelot.core.Table
 
         """
-        table = Table(cols, rows)
-        table.page = self.page
-        table.order = table_idx + 1
-        table._bbox = bbox
-        return table
+        pass
 
     @staticmethod
     def _reduce_index(t, idx, shift_text):
@@ -168,7 +133,7 @@ class BaseParser:
         Only useful for some parsers (e.g. Lattice), base method is a
         noop.
         """
-        return idx
+        pass
 
     def compute_parse_errors(self, table):
         """Compute parse errors for the table .
@@ -182,28 +147,7 @@ class BaseParser:
         Tuple
             Parse errors
         """
-        pos_errors = []
-        # TODO: have a single list in place of two directional ones?
-        # sorted on x-coordinate based on reading order i.e. LTR or RTL
-        for direction in ["vertical", "horizontal"]:
-            for t in self.t_bbox[direction]:
-                indices, error = get_table_index(
-                    table,
-                    t,
-                    direction,
-                    split_text=self.split_text,
-                    flag_size=self.flag_size,
-                    strip_text=self.strip_text,
-                )
-                if len(indices) > 0:
-                    if indices[0][:2] != (-1, -1):
-                        pos_errors.append(error)
-                        indices = type(self)._reduce_index(
-                            table, indices, shift_text=self.shift_text
-                        )
-                        for r_idx, c_idx, text in indices:
-                            table.cells[r_idx][c_idx].text = text
-        return pos_errors
+        pass
 
     def _generate_columns_and_rows(self, bbox, user_cols):
         # Pure virtual, must be defined by the derived parser
@@ -219,65 +163,11 @@ class BaseParser:
 
     def extract_tables(self):
         """Extract tables from the document."""
-        if self._document_has_no_text():
-            return []
-
-        # Identify plausible areas within the doc where tables lie,
-        # populate table_bbox keys with these areas.
-        self._generate_table_bbox()
-
-        _tables = []
-        # sort tables based on y-coord
-        for table_idx, bbox in enumerate(self.table_bboxes()):
-            if self.columns is not None and self.columns[table_idx] != "":
-                # user has to input boundary columns too
-                # take (0, pdf_width) by default
-                # similar to else condition
-                # len can't be 1
-                user_cols = self.columns[table_idx].split(",")
-                user_cols = [float(c) for c in user_cols]
-            else:
-                user_cols = None
-
-            cols, rows, v_s, h_s = self._generate_columns_and_rows(bbox, user_cols)
-            table = self._generate_table(table_idx, bbox, cols, rows, v_s=v_s, h_s=h_s)
-            _tables.append(table)
-
-        return _tables
+        pass
 
     def record_parse_metadata(self, table):
         """Record data about the origin of the table."""
-        table.flavor = self.id
-        table.filename = self.filename
-        if table._bbox in self.table_bbox_parses:
-            table.parse = self.table_bbox_parses[table._bbox]
-        else:
-            # Handle the KeyError gracefully by returning empty lists
-            # or by performing alternative logic, such as using a default
-            # bounding box or skipping the table.
-            logger.warning(
-                f"Bounding box {table._bbox} not found in table_bbox_parses."
-            )
-            return
-        table.parse_details = self.parse_details
-        pos_errors = self.compute_parse_errors(table)
-        table.accuracy = compute_accuracy([[100, pos_errors]])
-
-        if self.copy_text is not None:
-            table.copy_spanning_text(self.copy_text)
-
-        data = table.data
-        table.df = pd.DataFrame(data)
-        table.shape = table.df.shape
-
-        table.whitespace = compute_whitespace(data)
-        table.pdf_size = (self.pdf_width, self.pdf_height)
-
-        _text = []
-        _text.extend([(t.x0, t.y0, t.x1, t.y1) for t in self.horizontal_text])
-        _text.extend([(t.x0, t.y0, t.x1, t.y1) for t in self.vertical_text])
-        table._text = _text
-        table.textlines = self.horizontal_text + self.vertical_text
+        pass
 
 
 class TextBaseParser(BaseParser):
@@ -331,27 +221,7 @@ class TextBaseParser(BaseParser):
             Two-dimensional list of text objects grouped into rows.
 
         """
-        row_y = None
-        rows = []
-        temp = []
-        text.sort(key=lambda x: (-x.y0, x.x0))
-        non_empty_text = [t for t in text if t.get_text().strip()]
-        for t in non_empty_text:
-            # is checking for upright necessary?
-            # if t.get_text().strip() and all([obj.upright \
-            #   for obj in t._objs
-            # if type(obj) is LTChar]):
-            if row_y is None:
-                row_y = t.y0
-            elif not math.isclose(row_y, t.y0, abs_tol=row_tol):
-                rows.append(sorted(temp, key=lambda t: t.x0))
-                temp = []
-                # We update the row's bottom as we go, to be forgiving if there
-                # is a gradual change across multiple columns.
-                row_y = t.y0
-            temp.append(t)
-        rows.append(sorted(temp, key=lambda t: t.x0))
-        return rows
+        pass
 
     @staticmethod
     def _merge_columns(cl, column_tol=0):
@@ -369,32 +239,7 @@ class TextBaseParser(BaseParser):
             List of merged column x-coordinate tuples.
 
         """
-        merged = []
-        for higher in cl:
-            if not merged:
-                merged.append(higher)
-            else:
-                lower = merged[-1]
-                if column_tol >= 0:
-                    if higher[0] <= lower[1] or math.isclose(
-                        higher[0], lower[1], abs_tol=column_tol
-                    ):
-                        upper_bound = max(lower[1], higher[1])
-                        lower_bound = min(lower[0], higher[0])
-                        merged[-1] = (lower_bound, upper_bound)
-                    else:
-                        merged.append(higher)
-                elif column_tol < 0:
-                    if higher[0] <= lower[1]:
-                        if math.isclose(higher[0], lower[1], abs_tol=abs(column_tol)):
-                            merged.append(higher)
-                        else:
-                            upper_bound = max(lower[1], higher[1])
-                            lower_bound = min(lower[0], higher[0])
-                            merged[-1] = (lower_bound, upper_bound)
-                    else:
-                        merged.append(higher)
-        return merged
+        pass
 
     @staticmethod
     def _join_rows(rows_grouped, text_y_max, text_y_min):
@@ -417,16 +262,7 @@ class TextBaseParser(BaseParser):
             List of continuous row y-coordinate tuples.
 
         """
-        row_boundaries = [
-            [max(t.y1 for t in r), min(t.y0 for t in r)] for r in rows_grouped
-        ]
-        for i in range(0, len(row_boundaries) - 1):
-            top_row = row_boundaries[i]
-            bottom_row = row_boundaries[i + 1]
-            top_row[1] = bottom_row[0] = (top_row[1] + bottom_row[0]) / 2
-        row_boundaries[0][0] = text_y_max
-        row_boundaries[-1][1] = text_y_min
-        return row_boundaries
+        pass
 
     @staticmethod
     def _add_columns(cols, text, row_tol):
@@ -449,14 +285,7 @@ class TextBaseParser(BaseParser):
             Updated list of column x-coordinate tuples.
 
         """
-        if text:
-            text = TextBaseParser._group_rows(text, row_tol=row_tol)
-            elements = [len(r) for r in text]
-            new_cols = [
-                (t.x0, t.x1) for r in text if len(r) == max(elements) for t in r
-            ]
-            cols.extend(TextBaseParser._merge_columns(sorted(new_cols)))
-        return cols
+        pass
 
     @staticmethod
     def _join_columns(cols, text_x_min, text_x_max):
@@ -475,27 +304,14 @@ class TextBaseParser(BaseParser):
             Updated list of column x-coordinate tuples.
 
         """
-        cols = sorted(cols)
-        cols = [(cols[i][0] + cols[i - 1][1]) / 2 for i in range(1, len(cols))]
-        cols.insert(0, text_x_min)
-        cols.append(text_x_max)
-        cols = [(cols[i], cols[i + 1]) for i in range(0, len(cols) - 1)]
-        return cols
+        pass
 
     def _validate_columns(self):
-        if self.table_areas is not None and self.columns is not None:
-            if len(self.table_areas) != len(self.columns):
-                raise ValueError("Length of table_areas and columns" " should be equal")
+        pass
 
     def _generate_table(self, table_idx, bbox, cols, rows, **kwargs):
-        table = self._initialize_new_table(table_idx, bbox, cols, rows)
-        table = table.set_all_edges()
-        self.record_parse_metadata(table)
-
-        return table
+        pass
 
     def record_parse_metadata(self, table):
         """Record data about the origin of the table."""
-        super().record_parse_metadata(table)
-        # for plotting
-        table._segments = None
+        pass

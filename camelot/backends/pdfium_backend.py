@@ -16,9 +16,7 @@ class PdfiumBackend(ConversionBackend):
     """Classmethod to create PdfiumBackend."""
 
     def installed(self) -> bool:  # noqa D102
-        if not PDFIUM_EXC:
-            return True
-        return False
+        pass
 
     def convert(self, pdf_path: str, png_path: str, resolution: int = 300) -> None:
         """Convert PDF to png.
@@ -35,11 +33,4 @@ class PdfiumBackend(ConversionBackend):
         OSError
             Raise an error if pdfium is not installed
         """
-        if not self.installed():
-            raise OSError(f"pypdfium2 is not available: {PDFIUM_EXC!r}")
-        doc = pdfium.PdfDocument(pdf_path)
-        doc.init_forms()
-        image = doc[0].render(scale=resolution / 72).to_pil()
-        image.save(png_path)
-        image.close()
-        doc.close()
+        pass

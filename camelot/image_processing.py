@@ -33,14 +33,7 @@ def adaptive_threshold(imagename, process_background=False, blocksize=15, c=-2):
     threshold : object
         numpy.ndarray representing the thresholded image.
     """
-    img = cv2.imread(imagename)
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    if not process_background:
-        gray = np.invert(gray)
-    threshold = cv2.adaptiveThreshold(
-        gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, blocksize, c
-    )
-    return img, threshold
+    pass
 
 
 def find_lines(
@@ -75,20 +68,7 @@ def find_lines(
         coordinates relative to a left-top origin in
         image coordinate space.
     """
-    if direction not in ["vertical", "horizontal"]:
-        raise ValueError("Specify direction as either 'vertical' or 'horizontal'")
-
-    el, size = create_structuring_element(threshold, direction, line_scale)
-    threshold = apply_region_mask(threshold, regions)
-
-    processed_threshold = process_image(threshold, el, iterations)
-    contours, _ = cv2.findContours(
-        processed_threshold.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-    )
-
-    lines = extract_lines_from_contours(contours, direction)
-
-    return processed_threshold, lines
+    pass
 
 
 def create_structuring_element(threshold, direction, line_scale):
@@ -109,14 +89,7 @@ def create_structuring_element(threshold, direction, line_scale):
     tuple
         The structuring element and its size.
     """
-    if direction == "vertical":
-        size = threshold.shape[0] // line_scale
-        el = cv2.getStructuringElement(cv2.MORPH_RECT, (1, size))
-    else:  # direction == "horizontal"
-        size = threshold.shape[1] // line_scale
-        el = cv2.getStructuringElement(cv2.MORPH_RECT, (size, 1))
-
-    return el, size
+    pass
 
 
 def apply_region_mask(threshold, regions):
@@ -135,14 +108,7 @@ def apply_region_mask(threshold, regions):
     numpy.ndarray
         The masked threshold image.
     """
-    if regions is not None:
-        region_mask = np.zeros(threshold.shape, dtype=np.uint8)
-        for region in regions:
-            x, y, w, h = region
-            region_mask[y : y + h, x : x + w] = 1
-        threshold = np.multiply(threshold, region_mask)
-
-    return threshold
+    pass
 
 
 def process_image(threshold, el, iterations):
@@ -163,11 +129,7 @@ def process_image(threshold, el, iterations):
     numpy.ndarray
         The processed threshold image.
     """
-    threshold = cv2.erode(threshold, el)
-    threshold = cv2.dilate(threshold, el)
-    dmask = cv2.dilate(threshold, el, iterations=iterations)
-
-    return dmask
+    pass
 
 
 def extract_lines_from_contours(contours, direction):
@@ -186,17 +148,7 @@ def extract_lines_from_contours(contours, direction):
     list
         List of tuples representing the coordinates of the lines.
     """
-    lines = []
-    for c in contours:
-        x, y, w, h = cv2.boundingRect(c)
-        x1, x2 = x, x + w
-        y1, y2 = y, y + h
-        if direction == "vertical":
-            lines.append(((x1 + x2) // 2, y2, (x1 + x2) // 2, y1))
-        elif direction == "horizontal":
-            lines.append((x1, (y1 + y2) // 2, x2, (y1 + y2) // 2))
-
-    return lines
+    pass
 
 
 def find_contours(vertical, horizontal):
@@ -217,20 +169,7 @@ def find_contours(vertical, horizontal):
         h -> height in image coordinate space.
 
     """
-    mask = vertical + horizontal
-
-    contours, __ = cv2.findContours(
-        mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-    )
-    # sort in reverse based on contour area and use first 10 contours
-    contours = sorted(contours, key=cv2.contourArea, reverse=True)[:10]
-
-    cont = []
-    for c in contours:
-        c_poly = cv2.approxPolyDP(c, 3, True)
-        x, y, w, h = cv2.boundingRect(c_poly)
-        cont.append((x, y, w, h))
-    return cont
+    pass
 
 
 def find_joints(contours, vertical, horizontal):
@@ -256,21 +195,4 @@ def find_joints(contours, vertical, horizontal):
         and (x2, y2) -> rt in image coordinate space.
 
     """
-    joints = np.multiply(vertical, horizontal)
-    tables = {}
-    for c in contours:
-        x, y, w, h = c
-        roi = joints[y : y + h, x : x + w]
-        jc, __ = cv2.findContours(
-            roi.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE
-        )
-        if len(jc) <= 4:  # remove contours with less than 4 joints
-            continue
-        joint_coords = []
-        for j in jc:
-            jx, jy, jw, jh = cv2.boundingRect(j)
-            c1, c2 = x + (2 * jx + jw) // 2, y + (2 * jy + jh) // 2
-            joint_coords.append((c1, c2))
-        tables[(x, y + h, x + w, y)] = joint_coords
-
-    return tables
+    pass

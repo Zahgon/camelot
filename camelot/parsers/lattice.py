@@ -149,23 +149,7 @@ class Lattice(BaseParser):
         tuple
             New row and column indices after the shift.
         """
-        if direction == "l":
-            while c_idx > 0 and not table.cells[r_idx][c_idx].left:
-                c_idx -= 1
-        elif direction == "r":
-            while (
-                c_idx < len(table.cells[r_idx]) - 1
-                and not table.cells[r_idx][c_idx].right
-            ):
-                c_idx += 1
-        elif direction == "t":
-            while r_idx > 0 and not table.cells[r_idx][c_idx].top:
-                r_idx -= 1
-        elif direction == "b":
-            while r_idx < len(table.cells) - 1 and not table.cells[r_idx][c_idx].bottom:
-                r_idx += 1
-
-        return r_idx, c_idx
+        pass
 
     @staticmethod
     def _reduce_index(
@@ -195,174 +179,18 @@ class Lattice(BaseParser):
             and c_idx are the new row and column indices for the text after
             adjustment.
         """
-        indices = []
-
-        for r_idx, c_idx, text in idx:
-            # Adjust the index based on specified shift directions
-            for direction in shift_text:
-                r_idx, c_idx = Lattice._shift_index(table, r_idx, c_idx, direction)
-
-            indices.append((r_idx, c_idx, text))
-
-        return indices
+        pass
 
     def record_parse_metadata(self, table):
         """Record data about the origin of the table."""
-        super().record_parse_metadata(table)
-        # for plotting
-        table._image = self.pdf_image  # Reuse the image used for calc
-        table._segments = (self.vertical_segments, self.horizontal_segments)
+        pass
 
     def _generate_table_bbox(self):
-        def scale_areas(areas):
-            scaled_areas = []
-            for area in areas:
-                x1, y1, x2, y2 = area.split(",")
-                x1 = float(x1)
-                y1 = float(y1)
-                x2 = float(x2)
-                y2 = float(y2)
-                x1, y1, x2, y2 = scale_pdf((x1, y1, x2, y2), image_scalers)
-                scaled_areas.append((x1, y1, abs(x2 - x1), abs(y2 - y1)))
-            return scaled_areas
-
-        self.image_path = build_file_path_in_temp_dir(
-            os.path.basename(self.filename), ".png"
-        )
-        self.icb.convert(self.filename, self.image_path)
-
-        self.pdf_image, self.threshold = adaptive_threshold(
-            self.image_path,
-            process_background=self.process_background,
-            blocksize=self.threshold_blocksize,
-            c=self.threshold_constant,
-        )
-
-        image_width = self.pdf_image.shape[1]
-        image_height = self.pdf_image.shape[0]
-        image_width_scaler = image_width / float(self.pdf_width)
-        image_height_scaler = image_height / float(self.pdf_height)
-        pdf_width_scaler = self.pdf_width / float(image_width)
-        pdf_height_scaler = self.pdf_height / float(image_height)
-        image_scalers = (image_width_scaler, image_height_scaler, self.pdf_height)
-        pdf_scalers = (pdf_width_scaler, pdf_height_scaler, image_height)
-
-        if self.table_areas is None:
-            regions = None
-            if self.table_regions is not None:
-                regions = scale_areas(self.table_regions)
-
-            vertical_mask, vertical_segments = find_lines(
-                self.threshold,
-                regions=regions,
-                direction="vertical",
-                line_scale=self.line_scale,
-                iterations=self.iterations,
-            )
-            horizontal_mask, horizontal_segments = find_lines(
-                self.threshold,
-                regions=regions,
-                direction="horizontal",
-                line_scale=self.line_scale,
-                iterations=self.iterations,
-            )
-
-            contours = find_contours(vertical_mask, horizontal_mask)
-            table_bbox = find_joints(contours, vertical_mask, horizontal_mask)
-        else:
-            vertical_mask, vertical_segments = find_lines(
-                self.threshold,
-                direction="vertical",
-                line_scale=self.line_scale,
-                iterations=self.iterations,
-            )
-            horizontal_mask, horizontal_segments = find_lines(
-                self.threshold,
-                direction="horizontal",
-                line_scale=self.line_scale,
-                iterations=self.iterations,
-            )
-
-            areas = scale_areas(self.table_areas)
-            table_bbox = find_joints(areas, vertical_mask, horizontal_mask)
-
-        [self.table_bbox_parses, self.vertical_segments, self.horizontal_segments] = (
-            scale_image(table_bbox, vertical_segments, horizontal_segments, pdf_scalers)
-        )
-
-        for bbox, parse in self.table_bbox_parses.items():
-            joints = parse["joints"]
-
-            # Merge x coordinates that are close together
-            line_tol = self.line_tol
-            # Sort the joints, make them a list of lists (instead of sets)
-            joints_normalized = list(
-                map(lambda x: list(x), sorted(joints, key=lambda j: -j[0]))
-            )
-            for idx in range(1, len(joints_normalized)):
-                x_left, x_right = (
-                    joints_normalized[idx - 1][0],
-                    joints_normalized[idx][0],
-                )
-                if x_left - line_tol <= x_right <= x_left + line_tol:
-                    joints_normalized[idx][0] = x_left
-
-            # Merge y coordinates that are close together
-            joints_normalized = sorted(joints_normalized, key=lambda j: -j[1])
-            for idx in range(1, len(joints_normalized)):
-                y_bottom, y_top = (
-                    joints_normalized[idx - 1][1],
-                    joints_normalized[idx][1],
-                )
-                if y_bottom - line_tol <= y_top <= y_bottom + line_tol:
-                    joints_normalized[idx][1] = y_bottom
-
-            # TODO: check this is useful, otherwise get rid of the code
-            # above
-            parse["joints_normalized"] = joints_normalized
-
-            cols = list(map(lambda coords: coords[0], joints))
-            cols.extend([bbox[0], bbox[2]])
-            rows = list(map(lambda coords: coords[1], joints))
-            rows.extend([bbox[1], bbox[3]])
-
-            # sort horizontal and vertical segments
-            cols = merge_close_lines(sorted(cols), line_tol=self.line_tol)
-            rows = merge_close_lines(sorted(rows, reverse=True), line_tol=self.line_tol)
-            parse["col_anchors"] = cols
-            parse["row_anchors"] = rows
+        pass
 
     def _generate_columns_and_rows(self, bbox, user_cols):
         # select elements which lie within table_bbox
-        v_s, h_s = segments_in_bbox(
-            bbox, self.vertical_segments, self.horizontal_segments
-        )
-        self.t_bbox = text_in_bbox_per_axis(
-            bbox, self.horizontal_text, self.vertical_text
-        )
-        parse = self.table_bbox_parses[bbox]
-
-        cols = [
-            (parse["col_anchors"][i], parse["col_anchors"][i + 1])
-            for i in range(0, len(parse["col_anchors"]) - 1)
-        ]
-        rows = [
-            (parse["row_anchors"][i], parse["row_anchors"][i + 1])
-            for i in range(0, len(parse["row_anchors"]) - 1)
-        ]
-        return cols, rows, v_s, h_s
+        pass
 
     def _generate_table(self, table_idx, bbox, cols, rows, **kwargs):
-        v_s = kwargs.get("v_s")
-        h_s = kwargs.get("h_s")
-        if v_s is None or h_s is None:
-            raise ValueError(f"No segments found on {self.rootname}")
-
-        table = self._initialize_new_table(table_idx, bbox, cols, rows)
-        # set table edges to True using ver+hor lines
-        table = table.set_edges(v_s, h_s, joint_tol=self.joint_tol)
-        # set table border edges to True
-        table = table.set_border()
-
-        self.record_parse_metadata(table)
-        return table
+        pass

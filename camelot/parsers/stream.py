@@ -86,107 +86,15 @@ class Stream(TextBaseParser):
         Assumes that tables are situated relatively far apart
         vertically.
         """
-        # sort textlines in reading order
-        textlines.sort(key=lambda x: (-x.y0, x.x0))
-        textedges = TextEdges(edge_tol=self.edge_tol)
-        # generate left, middle and right textedges
-        textedges.generate(textlines)
-        # select relevant edges
-        relevant_textedges = textedges.get_relevant()
-        self.textedges.extend(relevant_textedges)
-        # guess table areas using textlines and relevant edges
-        table_bbox = textedges.get_table_areas(textlines, relevant_textedges)
-        # treat whole page as table area if no table areas found
-        if not table_bbox:
-            table_bbox = {(0, 0, self.pdf_width, self.pdf_height): None}
-
-        return table_bbox
+        pass
 
     def record_parse_metadata(self, table):
         """Record data about the origin of the table."""
-        super().record_parse_metadata(table)
-        table._textedges = self.textedges
+        pass
 
     def _generate_table_bbox(self):
-        if self.table_areas is None:
-            hor_text = self.horizontal_text
-            if self.table_regions is not None:
-                # filter horizontal text
-                hor_text = []
-                for region_str in self.table_regions:
-                    region_text = text_in_bbox(
-                        bbox_from_str(region_str), self.horizontal_text
-                    )
-                hor_text.extend(region_text)
-            # find tables based on nurminen's detection algorithm
-            table_bbox_parses = self._nurminen_table_detection(hor_text)
-        else:
-            table_bbox_parses = {}
-            for area_str in self.table_areas:
-                table_bbox_parses[bbox_from_str(area_str)] = None
-        self.table_bbox_parses = table_bbox_parses
+        pass
 
     def _generate_columns_and_rows(self, bbox, user_cols):
         # select elements which lie within table_bbox
-        self.t_bbox = text_in_bbox_per_axis(
-            bbox, self.horizontal_text, self.vertical_text
-        )
-
-        text_x_min, text_y_min, text_x_max, text_y_max = bbox_from_textlines(
-            self.t_bbox["horizontal"] + self.t_bbox["vertical"]
-        )
-
-        rows_grouped = self._group_rows(self.t_bbox["horizontal"], row_tol=self.row_tol)
-        rows = self._join_rows(rows_grouped, text_y_max, text_y_min)
-        elements = [len(r) for r in rows_grouped]
-
-        if user_cols is not None:
-            cols = [text_x_min] + user_cols + [text_x_max]
-            cols = [(cols[i], cols[i + 1]) for i in range(0, len(cols) - 1)]
-        else:
-            # calculate mode of the list of number of elements in
-            # each row to guess the number of columns
-            if not len(elements):
-                cols = [(text_x_min, text_x_max)]
-            else:
-                ncols = max(set(elements), key=elements.count)
-                if ncols == 1:
-                    # if mode is 1, the page usually contains not tables
-                    # but there can be cases where the list can be skewed,
-                    # try to remove all 1s from list in this case and
-                    # see if the list contains elements, if yes, then use
-                    # the mode after removing 1s
-                    elements = list(filter(lambda x: x != 1, elements))
-                    if elements:
-                        ncols = max(set(elements), key=elements.count)
-                    else:
-                        warnings.warn(
-                            f"No tables found in table area {bbox}", stacklevel=2
-                        )
-                cols = [
-                    (t.x0, t.x1) for r in rows_grouped if len(r) == ncols for t in r
-                ]
-                cols = self._merge_columns(sorted(cols), column_tol=self.column_tol)
-                inner_text = []
-                for i in range(1, len(cols)):
-                    left = cols[i - 1][1]
-                    right = cols[i][0]
-                    inner_text.extend(
-                        [
-                            t
-                            for direction in self.t_bbox
-                            for t in self.t_bbox[direction]
-                            if t.x0 > left and t.x1 < right
-                        ]
-                    )
-
-                outer_text = [
-                    t
-                    for direction in self.t_bbox
-                    for t in self.t_bbox[direction]
-                    if t.x0 > cols[-1][1] or t.x1 < cols[0][0]
-                ]
-                inner_text.extend(outer_text)
-                cols = self._add_columns(cols, inner_text, self.row_tol)
-                cols = self._join_columns(cols, text_x_min, text_x_max)
-        return cols, rows, None, None
+        pass

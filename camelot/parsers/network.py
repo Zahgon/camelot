@@ -56,14 +56,7 @@ class TextLine:
 
 def column_spread(left, right, col_anchors):
     """Get the number of columns crossed by a segment [left, right]."""
-    index_left = 0
-    while index_left < len(col_anchors) and col_anchors[index_left] < left:
-        index_left += 1
-    index_right = index_left
-    while index_right < len(col_anchors) and col_anchors[index_right] < right:
-        index_right += 1
-
-    return index_right - index_left
+    pass
 
 
 def find_closest_tls(  # noqa: C901
@@ -85,45 +78,7 @@ def find_closest_tls(  # noqa: C901
         A dictionary with keys "left", "right", "top", and "bottom",
         each mapping to the closest textline object in that direction or None if not found.
     """
-    left: LTTextLineHorizontal | LTTextLineVertical | None = None
-    right: LTTextLineHorizontal | LTTextLineVertical | None = None
-    top: LTTextLineHorizontal | LTTextLineVertical | None = None
-    bottom: LTTextLineHorizontal | LTTextLineVertical | None = None
-
-    (bbox_left, bbox_bottom, bbox_right, bbox_top) = bbox
-
-    for textline in tls:
-        if textline.x1 < bbox_left:
-            # Left: check if it overlaps horizontally
-            if textline.y0 > bbox_top or textline.y1 < bbox_bottom:
-                continue
-            if left is None or left.x1 < textline.x1:
-                left = textline
-        elif bbox_right < textline.x0:
-            # Right: check if it overlaps horizontally
-            if textline.y0 > bbox_top or textline.y1 < bbox_bottom:
-                continue
-            if right is None or right.x0 > textline.x0:
-                right = textline
-        else:
-            # Either bottom or top: must overlap vertically
-            if textline.x0 > bbox_right or textline.x1 < bbox_left:
-                continue
-            if textline.y1 < bbox_bottom:
-                # Bottom
-                if bottom is None or bottom.y1 < textline.y1:
-                    bottom = textline
-            elif bbox_top < textline.y0:
-                # Top
-                if top is None or top.y0 > textline.y0:
-                    top = textline
-
-    return {
-        "left": left,
-        "right": right,
-        "top": top,
-        "bottom": bottom,
-    }
+    pass
 
 
 def _extract_zones(
@@ -145,26 +100,7 @@ def _extract_zones(
     Tuple[List[List[float]], float]
         The extracted zones and the new top boundary.
     """
-    tls_in_new_row = []
-    pushed_up = True
-
-    while pushed_up:
-        pushed_up = False
-        for (
-            textline
-        ) in all_above.copy():  # Copy to avoid modifying the list during iteration
-            if textline.y0 < top:
-                # The bottom of this element is within our row so we add it.
-                tls_in_new_row.append(textline)
-                all_above.remove(textline)
-                if textline.y1 > top:
-                    # If the top of this element raises our row's
-                    # band, we'll need to keep on searching for
-                    # overlapping items
-                    top = textline.y1
-                    pushed_up = True
-
-    return [[textline.x0, textline.x1] for textline in tls_in_new_row], top
+    pass
 
 
 def _merge_zones(zones: list[list[float]]) -> list[list[float]]:
@@ -180,16 +116,7 @@ def _merge_zones(zones: list[list[float]]) -> list[list[float]]:
     List[List[float]]
         A list of merged zones.
     """
-    zones.sort(key=lambda z: z[0])
-    merged_zones: list[list[float]] = []
-
-    for zone in zones:
-        if not merged_zones or merged_zones[-1][1] < zone[0]:
-            merged_zones.append(zone)
-        else:
-            merged_zones[-1][1] = max(merged_zones[-1][1], zone[1])  # Merge the zones
-
-    return merged_zones
+    pass
 
 
 def search_header_from_body_bbox(
@@ -222,64 +149,7 @@ def search_header_from_body_bbox(
     Tuple[float, float, float, float]
         The expanded bounding box in the format (left, bottom, right, top).
     """
-    new_bbox = body_bbox
-    (left, bottom, right, top) = body_bbox
-    zones: list[list[float]] = []
-
-    keep_searching = True
-    while keep_searching:
-        keep_searching = False
-        # a/ first look for the closest text element above the bbox.
-        # It will be the anchor for a possible new row.
-        closest_above = None
-        all_above = []
-        for textline in textlines:
-            # higher than the table, >50% within its bounds
-            textline_center = 0.5 * (textline.x0 + textline.x1)
-            if textline.y0 > top and left < textline_center < right:
-                all_above.append(textline)
-                closest_above = None
-                all_above = [
-                    tl
-                    for tl in textlines
-                    if tl.y0 > top and left < 0.5 * (tl.x0 + tl.x1) < right
-                ]
-
-                if all_above:
-                    closest_above = min(all_above, key=lambda tl: tl.y0)
-
-        if closest_above and closest_above.y0 < top + max_v_gap:
-            # We have a candidate cell that is within the correct
-            # vertical band, and directly above the table. Starting from
-            # this anchor, we list all the textlines within the same row.
-            zones, top = _extract_zones(all_above, max_v_gap, closest_above.y1)
-            # Starting from the right, if two zones overlap horizontally, merge them
-            merged_zones = _merge_zones(zones)
-
-            max_spread = max(
-                column_spread(zone[0], zone[1], col_anchors) for zone in merged_zones
-            )
-
-            # Accept textlines that cross columns boundaries, as long as they
-            # cross less than MAX_COL_SPREAD_IN_HEADER, and half the number of
-            # columns.
-            # This is to avoid picking unrelated paragraphs.
-            if max_spread <= min(
-                MAX_COL_SPREAD_IN_HEADER, math.ceil(len(col_anchors) / 2)
-            ):
-                # Combined, the elements we've identified don't cross more
-                # than the authorized number of columns.
-                # We're trying to avoid
-                # 0: <BAD: Added header spans too broad>
-                # 1: <A1>    <B1>    <C1>    <D1>    <E1>
-                # 2: <A2>    <B2>    <C2>    <D2>    <E2>
-                # if len(zones) > TEXTEDGE_REQUIRED_ELEMENTS:
-                new_bbox = (left, bottom, right, top)
-
-                # At this stage we've identified a plausible row (or the
-                # beginning of one).
-                keep_searching = True
-    return new_bbox
+    pass
 
 
 class AlignmentCounter:
@@ -308,26 +178,15 @@ class AlignmentCounter:
 
     def max_alignments(self, alignment_ids=None):
         """Get the alignment dimension with the max number of textlines."""
-        alignment_ids = alignment_ids or self.alignment_to_occurrences.keys()
-        alignment_items = map(
-            lambda alignment_id: (
-                alignment_id,
-                self.alignment_to_occurrences[alignment_id],
-            ),
-            alignment_ids,
-        )
-        return max(alignment_items, key=lambda item: len(item[1]))
+        pass
 
     def max_v(self):
         """Tuple (alignment_id, textlines) of largest vertical row."""
-        # Note that the horizontal alignments (left, center, right) are aligned
-        # vertically in a column, so max_v is calculated by looking at
-        # horizontal alignments.
-        return self.max_alignments(HORIZONTAL_ALIGNMENTS)
+        pass
 
     def max_h(self):
         """Tuple (alignment_id, textlines) of largest horizontal col."""
-        return self.max_alignments(VERTICAL_ALIGNMENTS)
+        pass
 
     def max_v_count(self):
         """Maximum vertical count.
@@ -335,7 +194,7 @@ class AlignmentCounter:
         Return the maximum number of alignments along
         one of the vertical axis (left/right/middle).
         """
-        return len(self.max_v()[1])
+        pass
 
     def max_h_count(self):
         """Maximum horizontal count.
@@ -343,7 +202,7 @@ class AlignmentCounter:
         Return the maximum number of alignments along
         one of the horizontal axis (bottom/top/center).
         """
-        return len(self.max_h()[1])
+        pass
 
     def alignment_score(self):
         """Return the alignment score.
@@ -352,7 +211,7 @@ class AlignmentCounter:
         number of aligned elements - 1. The -1 is to avoid favoring
         singletons on a long line.
         """
-        return (self.max_v_count() - 1) * (self.max_h_count() - 1)
+        pass
 
 
 class TextNetworks(TextAlignments):
@@ -369,25 +228,15 @@ class TextNetworks(TextAlignments):
         self._textline_to_alignments = {}
 
     def _update_alignment(self, alignment, coord, textline):
-        alignment.register_aligned_textline(textline, coord)
+        pass
 
     def _register_all_text_lines(self, textlines):
         """Add all textlines to our network repository to identify alignments."""
-        # Identify all the alignments
-        for textline in textlines:
-            if len(textline.get_text().strip()) > 0:
-                self._register_textline(textline)
+        pass
 
     def _compute_alignment_counts(self):
         """Build a dictionary textline -> alignment object."""
-        for align_id, textedges in self._text_alignments.items():
-            for textedge in textedges:
-                for textline in textedge.textlines:
-                    alignments = self._textline_to_alignments.get(textline, None)
-                    if alignments is None:
-                        alignments = AlignmentCounter()
-                        self._textline_to_alignments[textline] = alignments
-                    alignments[align_id] = textedge.textlines
+        pass
 
     def remove_unconnected_edges(self):
         """Remove elements which are only connected on one dimension.
@@ -395,54 +244,11 @@ class TextNetworks(TextAlignments):
         Elements should be connected to others both vertically
         and horizontally.
         """
-        # Initialize a flag to indicate if any singletons were removed
-        removed_singletons = True
-
-        while removed_singletons:
-            removed_singletons = False
-
-            for text_alignments in self._text_alignments.values():
-                # For each alignment edge, remove items if they are singletons
-                # either horizontally or vertically
-                for text_alignment in text_alignments:
-                    # Create a list to hold textlines to be removed
-                    to_remove = []
-
-                    for i in range(len(text_alignment.textlines)):
-                        textline = text_alignment.textlines[i]
-                        alignments = self._textline_to_alignments[textline]
-
-                        # Check if the textline is a singleton in either direction
-                        if (
-                            alignments.max_h_count() <= 1
-                            or alignments.max_v_count() <= 1
-                        ):
-                            to_remove.append(i)  # Mark for removal
-
-                    # Remove items after iterating to avoid modifying the list during iteration
-                    for index in reversed(to_remove):
-                        del text_alignment.textlines[index]
-                        removed_singletons = True
-
-            # Clear the alignment cache
-            self._textline_to_alignments = {}
-            self._compute_alignment_counts()  # Recompute alignment counts after removals
+        pass
 
     def most_connected_textline(self):
         """Retrieve the textline that is most connected."""
-        # Find the textline with the highest alignment score, with a tie break
-        # to prefer textlines further down in the table.  Starting the search
-        # from the table's bottom allows the algo to collect data on more cells
-        # before going to the header, typically harder to parse.
-        return max(
-            self._textline_to_alignments.keys(),
-            key=lambda textline: (
-                self._textline_to_alignments[textline].alignment_score(),
-                -textline.y0,
-                -textline.x0,
-            ),
-            default=None,
-        )
+        pass
 
     def compute_plausible_gaps(self):
         """Evaluate plausible gaps between cells.
@@ -455,54 +261,7 @@ class TextNetworks(TextAlignments):
         gaps_hv : tuple
             (horizontal_gap, vertical_gap) in pdf coordinate space.
         """
-        # Determine the textline that has the most combined
-        # alignments across horizontal and vertical axis.
-        most_aligned_tl = self.most_connected_textline()
-        if most_aligned_tl is None:
-            return None
-
-        # Retrieve the list of textlines it's aligned with, across both axes
-        best_alignment = self._textline_to_alignments.get(most_aligned_tl)
-        if best_alignment is None:
-            return None
-
-        # Extract the reference textlines
-        __, ref_h_textlines = best_alignment.max_h()
-        __, ref_v_textlines = best_alignment.max_v()
-
-        # Ensure we have enough textlines for calculations
-        if len(ref_v_textlines) <= 1 or len(ref_h_textlines) <= 1:
-            return None
-
-        # Sort textlines based on their positions
-        h_textlines = sorted(ref_h_textlines, key=lambda textline: textline.x0)
-        v_textlines = sorted(ref_v_textlines, key=lambda textline: textline.y0)
-
-        # Calculate gaps between textlines
-        h_gaps = np.array(
-            [
-                h_textlines[i].x0 - h_textlines[i - 1].x0
-                for i in range(1, len(h_textlines))
-            ]
-        )
-        v_gaps = np.array(
-            [
-                v_textlines[i].y0 - v_textlines[i - 1].y0
-                for i in range(1, len(v_textlines))
-            ]
-        )
-
-        # If no gaps are found, return None
-        if h_gaps.size == 0 or v_gaps.size == 0:
-            return None
-
-        # Calculate the 75th percentile gaps using numpy for efficiency
-        gaps_hv = (
-            2.0 * np.percentile(h_gaps, 75),
-            2.0 * np.percentile(v_gaps, 75),
-        )
-
-        return gaps_hv
+        pass
 
     def search_table_body(
         self,
@@ -526,49 +285,7 @@ class TextNetworks(TextAlignments):
             The bounding box of the table body as a list of four floats
             [x0, y0, x1, y1] or None if not enough textlines are found.
         """
-        most_aligned_tl = self.most_connected_textline()
-        max_h_gap, max_v_gap = gaps_hv
-
-        parse_details_search: dict[str, Any] | None = None
-        if parse_details is not None:
-            parse_details_search = {
-                "max_h_gap": max_h_gap,
-                "max_v_gap": max_v_gap,
-                "iterations": [],
-            }
-            parse_details.append(parse_details_search)
-
-        bbox = [
-            most_aligned_tl.x0,
-            most_aligned_tl.y0,
-            most_aligned_tl.x1,
-            most_aligned_tl.y1,
-        ]
-
-        tls_search_space = list(self._textline_to_alignments.keys())
-        tls_search_space.remove(most_aligned_tl)
-        tls_in_bbox = [most_aligned_tl]
-        last_bbox = None
-        last_cols_bounds = [(most_aligned_tl.x0, most_aligned_tl.x1)]
-
-        while last_bbox != bbox:
-            if parse_details_search is not None:  # is not None
-                parse_details_search["iterations"].append(bbox)
-
-            last_bbox = bbox
-            closest_tls = find_closest_tls(bbox, tls_search_space)
-            bbox, last_cols_bounds, tls_in_bbox, tls_search_space = self.expand_bbox(
-                bbox,
-                closest_tls,
-                tls_search_space,
-                gaps_hv,
-                last_cols_bounds,
-                tls_in_bbox,
-            )
-
-        if len(tls_in_bbox) >= MINIMUM_TEXTLINES_IN_TABLE:
-            return bbox
-        return None
+        pass
 
     def expand_bbox(
         self,
@@ -601,27 +318,7 @@ class TextNetworks(TextAlignments):
         tuple
             The updated bounding box, column boundaries, textlines in bbox, and search space.
         """
-        cand_bbox = bbox.copy()
-
-        for direction, textline in closest_tls.items():
-            if textline is None or not self.can_expand_bbox(
-                cand_bbox, textline, gaps_hv, direction
-            ):
-                continue
-
-            expanded_cand_bbox = self.get_expanded_bbox(cand_bbox, textline, direction)
-            new_tls = text_in_bbox(expanded_cand_bbox, tls_search_space)
-            tls_in_new_box = new_tls + tls_in_bbox
-
-            if not self.is_valid_expansion(direction, tls_in_new_box, last_cols_bounds):
-                continue
-
-            bbox = cand_bbox = list(bbox_from_textlines(tls_in_new_box))
-            last_cols_bounds = find_columns_boundaries(tls_in_new_box)
-            tls_in_bbox.extend(new_tls)
-            self.update_search_space(tls_search_space, new_tls)
-
-        return bbox, last_cols_bounds, tls_in_bbox, tls_search_space
+        pass
 
     def can_expand_bbox(
         self,
@@ -650,15 +347,7 @@ class TextNetworks(TextAlignments):
         bool
             True if the bounding box can be expanded, otherwise False.
         """
-        if direction == "left":
-            return cand_bbox[0] - textline.x1 <= gaps_hv[0]
-        elif direction == "right":
-            return textline.x0 - cand_bbox[2] <= gaps_hv[0]
-        elif direction == "bottom":
-            return cand_bbox[1] - textline.y1 <= gaps_hv[1]
-        elif direction == "top":
-            return textline.y0 - cand_bbox[3] <= gaps_hv[1]
-        return False
+        pass
 
     def get_expanded_bbox(
         self, cand_bbox: list[float], textline: Any, direction: str
@@ -679,16 +368,7 @@ class TextNetworks(TextAlignments):
         list of float
             The expanded bounding box.
         """
-        expanded_cand_bbox = cand_bbox.copy()
-        if direction == "left":
-            expanded_cand_bbox[0] = textline.x0
-        elif direction == "right":
-            expanded_cand_bbox[2] = textline.x1
-        elif direction == "bottom":
-            expanded_cand_bbox[1] = textline.y0
-        elif direction == "top":
-            expanded_cand_bbox[3] = textline.y1
-        return expanded_cand_bbox
+        pass
 
     def is_valid_expansion(
         self,
@@ -712,10 +392,7 @@ class TextNetworks(TextAlignments):
         bool
             True if the expansion is valid, otherwise False.
         """
-        cols_bounds = find_columns_boundaries(tls_in_new_box)
-        return not (
-            direction in ["bottom", "top"] and len(cols_bounds) < len(last_cols_bounds)
-        )
+        pass
 
     def update_search_space(
         self, tls_search_space: list[Any], new_tls: list[Any]
@@ -729,10 +406,7 @@ class TextNetworks(TextAlignments):
         new_tls : list
             The new textlines added to the bounding box.
         """
-        for i in range(len(tls_search_space) - 1, -1, -1):
-            textline = tls_search_space[i]
-            if textline in new_tls:
-                del tls_search_space[i]
+        pass
 
     def generate(self, textlines: list[Any]) -> None:
         """Generate the text edge dictionaries based on the input textlines.
@@ -742,8 +416,7 @@ class TextNetworks(TextAlignments):
         textlines : list
             List of textline objects to be processed.
         """
-        self._register_all_text_lines(textlines)
-        self._compute_alignment_counts()
+        pass
 
 
 class Network(TextBaseParser):
@@ -813,99 +486,10 @@ class Network(TextBaseParser):
         )
 
     def _generate_table_bbox(self):
-        user_provided_bboxes = self._get_user_provided_bboxes()
-
-        filtered_textlines = list(
-            self._get_filtered_textlines()
-        )  # Convert to list if not already
-        textlines = list(filtered_textlines) if filtered_textlines else []
-
-        textlines_processed = (
-            set()
-        )  # Use a set for O(1) average time complexity for lookups
-        self.table_bbox_parses = {}
-        if self.parse_details is not None:
-            self.parse_details["network_searches"] = []
-            self.parse_details["bbox_searches"] = []
-            self.parse_details["col_searches"] = []
-
-        while textlines:  # Continue while there are textlines to process
-            bbox_body, gaps_hv = self._get_bbox_body(user_provided_bboxes, textlines)
-
-            if bbox_body is None:
-                break  # Exit the loop if no more bbox_body can be generated
-
-            tls_in_bbox = textlines_overlapping_bbox(bbox_body, textlines)
-            if not tls_in_bbox:  # If there are no textlines in the bbox, break
-                break
-
-            cols_boundaries = find_columns_boundaries(tls_in_bbox)
-            cols_anchors = boundaries_to_split_lines(cols_boundaries)
-
-            bbox_full = self._get_full_bbox(
-                user_provided_bboxes,
-                bbox_body,
-                tls_in_bbox,
-                textlines,
-                cols_anchors,
-                gaps_hv,
-            )
-
-            if isinstance(bbox_full, list):
-                bbox_full = tuple(bbox_full)
-
-            table_parse = {
-                "bbox_body": bbox_body,
-                "cols_boundaries": cols_boundaries,
-                "cols_anchors": cols_anchors,
-                "bbox_full": bbox_full,
-            }
-
-            self.table_bbox_parses[bbox_full] = table_parse
-
-            if self.parse_details is not None:
-                self.parse_details["col_searches"].append(table_parse)
-
-            # Update processed textlines
-            textlines_processed.update(tls_in_bbox)
-            # Filter out processed textlines
-            textlines = [tl for tl in textlines if tl not in textlines_processed]
-
-            # Early exit if all textlines have been processed
-            if not textlines:  # Check if there are no more textlines to process
-                break
+        pass
 
     def _get_bbox_body(self, user_provided_bboxes, textlines):
-        if user_provided_bboxes is not None:
-            if len(user_provided_bboxes) > 0:
-                return (
-                    user_provided_bboxes.pop(),
-                    None,
-                )  # Return None for gaps_hv if using user bbox
-
-        text_network = TextNetworks()
-        text_network.generate(textlines)
-        text_network.remove_unconnected_edges()
-        gaps_hv = text_network.compute_plausible_gaps()
-
-        if gaps_hv is None:
-            return None, None  # End the loop if no gaps can be computed
-
-        edge_tol_hv = (
-            gaps_hv[0],
-            gaps_hv[1] if self.edge_tol is None else self.edge_tol,
-        )
-        bbox_body = text_network.search_table_body(
-            edge_tol_hv,
-            parse_details=(
-                self.parse_details["bbox_searches"] if self.parse_details else None
-            ),
-        )
-
-        if self.parse_details is not None:
-            self.parse_details["network_searches"].append(text_network)
-
-        return bbox_body, gaps_hv  # Return the computed bbox_body and gaps_hv
+        pass
 
     def _get_full_bbox(
         self,
@@ -916,73 +500,14 @@ class Network(TextBaseParser):
         cols_anchors,
         gaps_hv,
     ):
-        if user_provided_bboxes is not None:
-            if len(user_provided_bboxes) > 0:
-                return bbox_body  # Use the existing bbox_body directly
-        else:
-            bbox_body_from_tls = bbox_from_textlines(tls_in_bbox)
-            if bbox_body_from_tls is not None:
-                return search_header_from_body_bbox(
-                    bbox_body_from_tls, textlines, cols_anchors, gaps_hv[1]
-                )
-        return bbox_body
+        pass
 
     def _get_filtered_textlines(self):
-        all_textlines = [
-            t
-            for t in self.horizontal_text + self.vertical_text
-            if len(t.get_text().strip()) > 0
-        ]
-        return self._apply_regions_filter(all_textlines)
+        pass
 
     def _get_user_provided_bboxes(self):
-        if self.table_areas is not None:
-            return [bbox_from_str(area_str) for area_str in self.table_areas]
-        return None
+        pass
 
     def _generate_columns_and_rows(self, bbox, user_cols):
         # select elements which lie within table_bbox
-        self.t_bbox = text_in_bbox_per_axis(
-            bbox, self.horizontal_text, self.vertical_text
-        )
-
-        all_tls = list(
-            sorted(
-                filter(
-                    lambda textline: len(textline.get_text().strip()) > 0,
-                    self.t_bbox["horizontal"] + self.t_bbox["vertical"],
-                ),
-                key=lambda textline: (-textline.y0, textline.x0),
-            )
-        )
-        text_x_min, text_y_min, text_x_max, text_y_max = bbox_from_textlines(all_tls)
-        # FRHTODO:
-        # This algorithm takes the horizontal textlines in the bbox, and groups
-        # them into rows based on their bottom y0.
-        # That's wrong: it misses the vertical items, and misses out on all
-        # the alignment identification work we've done earlier.
-        rows_grouped = self._group_rows(all_tls, row_tol=self.row_tol)
-        rows = self._join_rows(rows_grouped, text_y_max, text_y_min)
-
-        if user_cols is not None:
-            cols = [text_x_min] + user_cols + [text_x_max]
-            cols = [(cols[i], cols[i + 1]) for i in range(0, len(cols) - 1)]
-        else:
-            # Check if the bounding box exists as a key in the dictionary
-            if bbox in self.table_bbox_parses:
-                parse_details = self.table_bbox_parses[bbox]
-                col_anchors = parse_details["cols_anchors"]
-                cols = list(
-                    map(
-                        lambda idx: [col_anchors[idx], col_anchors[idx + 1]],
-                        range(0, len(col_anchors) - 1),
-                    )
-                )
-            else:
-                # Handle the KeyError gracefully by returning empty lists
-                # or by performing alternative logic, such as using a default
-                # bounding box or skipping the table.
-                print(f"Warning: Bounding box {bbox} not found in table_bbox_parses.")
-                return [], [], [], []  # Return empty lists for cols, rows, v_s, h_s
-
-        return cols, rows, None, None
+        pass
