@@ -1,56 +1,34 @@
 """Defines a base parser. As well as generic methods for other parsers."""
-
 import logging
 import math
 import os
 import warnings
-
 import pandas as pd
-
 from ..core import Table
 from ..utils import bbox_from_str
 from ..utils import compute_accuracy
 from ..utils import compute_whitespace
 from ..utils import get_table_index
 from ..utils import text_in_bbox
-
-
-logger = logging.getLogger("camelot")
-
+logger = logging.getLogger('camelot')
 
 class BaseParser:
     """Defines a base parser."""
 
-    def __init__(
-        self,
-        parser_id,
-        table_regions=None,
-        table_areas=None,
-        copy_text=None,
-        split_text=False,
-        strip_text="",
-        shift_text=None,
-        flag_size=False,
-        debug=False,
-    ):
+    def __init__(self, parser_id, table_regions=None, table_areas=None, copy_text=None, split_text=False, strip_text='', shift_text=None, flag_size=False, debug=False):
         self.id = parser_id
         self.table_regions = table_regions
         self.table_areas = table_areas
         self.table_bbox_parses = {}
-
         self.columns = None
         self.copy_text = copy_text
         self.split_text = split_text
         self.strip_text = strip_text
         self.shift_text = shift_text
-
         self.flag_size = flag_size
-
         self.rootname = None
         self.t_bbox = None
-
-        # For plotting details of parsing algorithms
-        self.resolution = 300  # default plotting resolution of the PDF.
+        self.resolution = 300
         self.parse_details = {}
         if not debug:
             self.parse_details = None
@@ -65,17 +43,7 @@ class BaseParser:
         """
         pass
 
-    def prepare_page_parse(
-        self,
-        filename,
-        layout,
-        dimensions,
-        page_idx,
-        images,
-        horizontal_text,
-        vertical_text,
-        layout_kwargs,
-    ):
+    def prepare_page_parse(self, filename, layout, dimensions, page_idx, images, horizontal_text, vertical_text, layout_kwargs):
         """Prepare the page for parsing."""
         pass
 
@@ -150,16 +118,13 @@ class BaseParser:
         pass
 
     def _generate_columns_and_rows(self, bbox, user_cols):
-        # Pure virtual, must be defined by the derived parser
-        raise NotImplementedError()
+        pass
 
     def _generate_table(self, table_idx, bbox, cols, rows, **kwargs):
-        # Pure virtual, must be defined by the derived parser
-        raise NotImplementedError()
+        pass
 
     def _generate_table_bbox(self):
-        # Pure virtual, must be defined by the derived parser
-        raise NotImplementedError()
+        pass
 
     def extract_tables(self):
         """Extract tables from the document."""
@@ -169,35 +134,12 @@ class BaseParser:
         """Record data about the origin of the table."""
         pass
 
-
 class TextBaseParser(BaseParser):
     """Base class for all text parsers."""
 
-    def __init__(
-        self,
-        parser_id,
-        table_regions=None,
-        table_areas=None,
-        columns=None,
-        flag_size=False,
-        split_text=False,
-        strip_text="",
-        edge_tol=50,
-        row_tol=2,
-        column_tol=0,
-        debug=False,
-        **kwargs,
-    ):
+    def __init__(self, parser_id, table_regions=None, table_areas=None, columns=None, flag_size=False, split_text=False, strip_text='', edge_tol=50, row_tol=2, column_tol=0, debug=False, **kwargs):
         """Initialize the text base parser class with default values."""
-        super().__init__(
-            parser_id,
-            table_regions=table_regions,
-            table_areas=table_areas,
-            split_text=split_text,
-            strip_text=strip_text,
-            flag_size=flag_size,
-            debug=debug,
-        )
+        super().__init__(parser_id, table_regions=table_regions, table_areas=table_areas, split_text=split_text, strip_text=strip_text, flag_size=flag_size, debug=debug)
         self.columns = columns
         self._validate_columns()
         self.edge_tol = edge_tol
